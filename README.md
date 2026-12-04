@@ -1,6 +1,7 @@
 # Nature Points calculator – Wadden Sea Region
 
-Draft prototype, WADWAD WP3, University of Groningen (M.H. Sarker, December 2026).
+Draft prototype, WADWAD WP3, December 2026.
+Monzer H. Sarker and Frans J. Sijtsma, Faculty of Spatial Sciences, University of Groningen.
 
 NPha = area (ha) × ecological quality Q × threat weight TW.
 Three views: Project (parcels, up to three scenarios), Region (start values per area) and Opportunities.
