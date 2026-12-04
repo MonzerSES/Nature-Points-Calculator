@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Nature Points calculator for the Wadden Sea Region (draft prototype, WADWAD WP3, University of Groningen).">
+<style>[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>Nature Points Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calculation tool for researchers and stakeholders
+   IDEA a field form from a Wadden survey: parcels in, a tally of nature value out
+   PICTURE the live result: big change in NPha with before/after bars per parcel or per domain
+   COLOUR white ground, deep tidal ink, sea teal leading, salt-marsh magenta for gains
+   TYPE Hanken Grotesk throughout, weight contrast
+   LAYOUT inputs left, sticky result right on laptop; result bar on top of inputs on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1d23);--ink:light-dark(#0e2a33,#e6f0f1);--soft:light-dark(#4d6269,#9fb6bb);--line:light-dark(#d6e0e2,#24404a);--panel:light-dark(#f2f7f7,#11282f);--sea:light-dark(#0f6b6e,#4fb8b3);--gain:light-dark(#b0306a,#ff7fb2);--loss:light-dark(#b23a1e,#ff8a6a);--land:#c9a44c;--water:#2e8fb0;--seaD:#1d4e89;--in:light-dark(#fffbe8,#1b2a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 'Hanken Grotesk',system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--sea);color:#fff;padding-block:22px}
+header h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+header p{margin:6px 0 0;color:#d7efee;max-width:70ch}
+.tabs{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap}
+.tabs button{font:600 15px 'Hanken Grotesk',sans-serif;padding:10px 18px;border-radius:8px 8px 0 0;border:0;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.res{position:sticky;top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.big{font-size:clamp(32px,3.3vw,52px);font-weight:700;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.big.pos{color:var(--gain)}.big.neg{color:var(--loss)}
+.sub{color:var(--soft);margin-top:6px}
+.sub b{color:var(--ink);white-space:nowrap}
+h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+.hint{color:var(--soft);font-size:14px;margin:0 0 14px}
+.parcel{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 12px}
+.parcel .name{grid-column:1/6}.parcel .del{grid-column:6;justify-self:end;align-self:end}
+.parcel .hab{grid-column:span 3}.parcel .num{grid-column:span 1}.parcel .q{grid-column:span 2}.parcel .after{grid-column:2/span 3}
+.parcel .out{grid-column:1/-1;font-size:14px;color:var(--soft);border-top:1px dashed var(--line);padding-top:8px}
+.parcel .out b{color:var(--ink)}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--soft)}
+input,select{font:16px 'Hanken Grotesk',sans-serif;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:42px;width:100%}
+input:focus,select:focus{outline:2px solid var(--sea);outline-offset:1px}
+input::placeholder{color:var(--soft)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.btn{font:600 15px 'Hanken Grotesk',sans-serif;border:1px solid var(--sea);color:var(--sea);background:transparent;border-radius:8px;padding:9px 16px;min-height:44px;cursor:pointer}
+.btn.solid{background:var(--sea);color:var(--bg)}
+.btn:hover{filter:brightness(1.1)}
+.x{border:0;background:none;color:var(--soft);font-size:14px;cursor:pointer;min-height:44px;padding:0 6px}
+.bars{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.bar .lbl{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.bar .lbl span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.track{height:12px;background:var(--line);border-radius:6px;position:relative;margin-top:3px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.track i.b{background:color-mix(in srgb,var(--soft) 55%,transparent)}
+.track i.a{top:3px;bottom:3px;background:var(--sea)}
+.track i.a.up{background:var(--gain)}
+.key{display:flex;gap:14px;font-size:13px;color:var(--soft);margin-top:12px;flex-wrap:wrap}
+.key i{display:inline-block;width:14px;height:8px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.sum{font-size:14px;color:var(--soft);margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{background:var(--panel);text-align:right;font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child{white-space:normal;min-width:180px}
+td input{min-height:34px;padding:5px;width:92px;text-align:right;font-size:15px}
+tr.dom td{background:var(--panel);font-weight:700;color:var(--soft);text-align:left;font-size:13px}
+.ok{color:var(--sea);font-weight:600}.bad{color:var(--loss);font-weight:600}
+.stack3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.stack3 div{font-size:13px;color:var(--soft)}.stack3 b{display:block;font-size:20px;color:var(--ink);white-space:nowrap}
+footer{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+footer p{max-width:90ch;margin:6px 0}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.res{position:sticky;top:0;z-index:2;border-radius:0 0 12px 12px;padding:12px 16px}.res .bars,.res .key,.res .sum,.res .stack3,.res .extra{display:none}.res.open .bars,.res.open .key,.res.open .stack3{display:flex}.res.open .sum{display:block}.res.open .stack3{display:grid}.res.open .extra{display:block}.res.open{position:static}.big{font-size:38px}.more{display:inline-block!important}.res{order:-1}}
+[hidden]{display:none!important}
+.scen{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.scen .chip{font:600 15px 'Hanken Grotesk',sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scen .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scen label{flex:1 1 200px}
+.extra h3{font-size:15px;margin:16px 0 6px}
+.cmp{display:flex;flex-direction:column;gap:8px}
+.cmp .bar.cur .lbl span:first-child{font-weight:700}
+.mini{font-size:13px;width:100%}.mini th,.mini td{padding:4px 4px}.mini td:first-child{min-width:0}
+.range{font-size:14px;color:var(--soft)}.range b{color:var(--ink);white-space:nowrap}
+@media(min-width:901px){#v-region,#v-opp{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}}
+.pick{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px}.pick label{flex:1 1 280px}
+.note{font-size:14px;color:var(--soft);margin:-6px 0 12px}
+input[type=range]{accent-color:var(--gain);padding:0;min-height:30px;background:none;border:0}
+.tv{font-size:28px;font-weight:700;color:var(--gain);white-space:nowrap}
+figure{margin:18px 0 0}figure img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}figcaption{font-size:13px;color:var(--soft);margin-top:6px}
+.grad{height:10px;border-radius:5px;background:linear-gradient(90deg,#f4f4f4,#fde0ef,#f1b6da,#de77ae,#c51b7d,#8e0152,#40004b);margin-top:8px}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+.more{display:none;margin-top:6px;font-size:14px;color:var(--sea);background:none;border:0;padding:0;cursor:pointer;font-weight:600}
+@media(max-width:600px){.parcel{grid-template-columns:repeat(2,minmax(0,1fr))}.parcel .name{grid-column:1/-1}.parcel .del{grid-column:2;grid-row:2}.parcel .hab,.parcel .after{grid-column:1/-1}.parcel .num,.parcel .q{grid-column:span 1}}
+</style>
+
+<header class="band"><div class="wrap">
+  <h1>Nature Points calculator</h1>
+  <p>NPha = area (ha) × ecological quality Q × threat weight TW, for the Wadden Sea Region. Draft prototype, WADWAD WP3.</p>
+  <div class="tabs" role="tablist">
+    <button id="t-project" role="tab" aria-selected="true">Project</button>
+    <button id="t-region" role="tab" aria-selected="false">Region</button>
+    <button id="t-opp" role="tab" aria-selected="false">Opportunities</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section id="v-project" class="grid">
+    <div>
+      <h2>Parcels and measures</h2>
+      <div class="scen" id="pscen"></div>
+      <p class="hint">Enter each parcel with its habitat and quality before and after. Empty Q uses the WSR mean for that habitat; empty “habitat after” means no habitat change. The three starting rows are examples.</p>
+      <div id="parcels"></div>
+      <div class="btns"><button class="btn solid" id="add">Add parcel</button><button class="btn" id="ex">Reset to examples</button><button class="btn" id="clr">Clear all</button></div>
+    </div>
+    <aside class="res" id="pres"></aside>
+  </section>
+
+  <section id="v-region" class="grid" hidden>
+    <div>
+      <h2>Region scenario</h2>
+      <div class="pick"><label>Area<select id="rsel"><option>Loading areas…</option></select></label></div>
+      <p class="note" id="rnote"></p>
+      <div class="scen" id="rscen"></div>
+      <p class="hint">Start values come from the 100 m maps for the chosen area. Move area between habitats (changes must add up to 0) and set a new Q per habitat. For a region outside the WSR, type its own area and Q now; TW stays WSR-specific.</p>
+      <div class="scroll"><table id="rtab"></table></div>
+      <div class="btns"><button class="btn" id="rex">Reset all to example</button><button class="btn" id="rzero">Remove changes of this scenario</button></div>
+    </div>
+    <aside class="res" id="rres"></aside>
+  </section>
+
+  <section id="v-opp" class="grid" hidden>
+    <div>
+      <h2>Where quality improvement gains most</h2>
+      <div class="pick"><label>Area<select id="osel"><option>Loading areas…</option></select></label>
+        <label>Target quality Q <span class="tv" id="otv">0.80</span><input type="range" id="ot" min="0.5" max="1" step="0.05" value="0.8"></label></div>
+      <p class="note" id="onote"></p>
+      <p class="hint">Gain if every hectare below the target quality is raised to it, with the habitat unchanged: (target − Q) × TW per ha. Cells already at or above the target count as 0.</p>
+      <div class="scroll"><table id="otab"></table></div>
+      <figure><img src="opportunity_Q08.png" alt="Map of the Wadden Sea Region showing the gain in Nature Points per hectare if quality is raised to 0.8; the highest gains are in the North Sea part, lower gains on land." loading="lazy">
+        <figcaption>Gain per ha at target Q = 0.8, 100 m cells, whole WSR. Darker = more Nature Points to gain.</figcaption>
+        <div class="grad"></div><div class="gl"><span>0</span><span>0.5</span><span>1.0+ NPha per ha</span></div></figure>
+    </div>
+    <aside class="res" id="ores"></aside>
+  </section>
+</div></main>
+
+<footer class="band"><div class="wrap">
+  <p><b>Method.</b> 1 NPha = 1 ha of intact habitat (Q = 1) with threat weight 1. TW per habitat class from 800 IUCN Red List species of the WSR (European categories where available), range 0.1–2.4; it will be updated with the all-taxa threat weight. The sensitivity table recalculates with the four other TW versions of 19 November 2026. The Q range uses the 25th–75th percentile of Q per habitat in the WSR. Default Q = mean of the 100 m quality map per class: GLOBIO MSA (land), WFD ecological status (water), OSPAR (sea). Habitat: GLOBIO4 land use, WFD water bodies, EUSeaMap 2023.</p>
+  <p>Changes are taken as fully achieved, with no time lag. The calculator uses one TW per habitat class and does not see the species at a site. M.H. Sarker, University of Groningen, December 2026.</p>
+</div></footer>
+
+<script>
+{
+const H=[["Built-up and settlements","Land",0.1,0.2564773,92235],["Arable cropland","Land",0.473104,0.2053252,602639],["Managed grassland and pasture","Land",0.3352,0.2857324,885258],["Semi-natural grassland and heath","Land",0.329468,0.5241011,84704],["Woodland and plantations","Land",0.656489,0.2733577,112418],["Salt marsh","Land",1.070968,0.5772013,18366],["Dunes, beaches and sparse vegetation","Land",1.007517,0.6415013,9884],["Fresh water","Water",1.458017,0.6887,48184],["Inland wetland","Land",0.889311,0.5588654,5693],["Coastal and transitional water","Water",1.7433209,0.6886641,492841],["Infralittoral coarse sediment","Sea",2.124397,0.578258,6085],["Infralittoral mixed sediment","Sea",2.4000001,0.7187069,348],["Infralittoral sand","Sea",1.959321,0.5996081,218566],["Infralittoral mud","Sea",1.991073,0.6408653,24709],["Infralittoral seabed","Sea",1.553887,0.8267514,67926],["Circalittoral coarse sediment","Sea",2.334938,0.5236532,29760],["Circalittoral mixed sediment","Sea",2.4000001,0.8133018,11854],["Circalittoral sand","Sea",2.304291,0.4970396,806376],["Circalittoral mud","Sea",2.2337251,0.8237053,49170],["Circalittoral seabed","Sea",1.721324,0.7000022,22555],["Offshore circalittoral coarse sediment","Sea",2.1676581,0.533714,3818],["Offshore circalittoral mixed sediment","Sea",2.3094931,0.8617176,687],["Offshore circalittoral sand","Sea",2.164274,0.5992835,47497],["Offshore circalittoral mud","Sea",2.1726179,0.6106273,6361],["Offshore circalittoral seabed","Sea",1.81792,0.8247937,27756]];
+const QR=[[0.263, 0.263], [0.206, 0.215], [0.282, 0.306], [0.312, 0.655], [0.214, 0.296], [0.555, 0.687], [0.624, 0.777], [0.689, 0.689], [0.558, 0.664], [0.5, 0.9], [0.5, 0.62], [0.5, 0.93], [0.5, 0.7], [0.5, 0.7], [0.9, 0.9], [0.52, 0.52], [0.84, 0.84], [0.47, 0.47], [0.87, 0.87], [0.5, 0.9], [0.5, 0.5], [0.91, 0.91], [0.5, 0.7], [0.5, 0.7], [0.737, 0.9]];
+const TWV={"A+B": [0.1, 0.3537, 0.2566, 0.2171, 0.4582, 0.8695, 0.8794, 0.9825, 0.5566, 1.5915, 1.7655, 2.3088, 1.7636, 1.8464, 1.3801, 1.8545, 2.3088, 2.042, 2.4, 1.4788, 1.7529, 2.1433, 1.9198, 2.1978, 1.5189], "A+EU": [0.1552, 0.3081, 0.1998, 0.3029, 0.7248, 0.1, 0.1522, 2.4, 1.4066, 0.3656, 0.186, 0.1716, 0.2926, 0.264, 0.1755, 0.1722, 0.1716, 0.2147, 0.1448, 0.1473, 0.2617, 0.2693, 0.3041, 0.2422, 0.236], "A": [0.1574, 0.3177, 0.2094, 0.3191, 0.6896, 0.1, 0.162, 2.4, 1.3857, 0.4394, 0.2039, 0.22, 0.3465, 0.3224, 0.2021, 0.1768, 0.22, 0.2509, 0.1979, 0.161, 0.2869, 0.3353, 0.3609, 0.3128, 0.2649], "A+C": [0.1455, 0.304, 0.2068, 0.3291, 0.7141, 0.1, 0.1739, 2.4, 1.3961, 0.4674, 0.204, 0.2225, 0.3642, 0.34, 0.2057, 0.1783, 0.2225, 0.2527, 0.1991, 0.1664, 0.2927, 0.3421, 0.3671, 0.3181, 0.2745]};
+const VN={"A+B+EU":"Final (average, European categories)","A+B":"Average, global categories","A+EU":"Sum, European categories","A":"Sum, global categories","A+C":"Sum, major habitats double"};
+const DOM=["Land","Water","Sea"],DC={Land:"var(--land)",Water:"var(--water)",Sea:"var(--seaD)"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f1=x=>x.toLocaleString("en-GB",{minimumFractionDigits:1,maximumFractionDigits:1});
+const f0=x=>Math.round(x).toLocaleString("en-GB");
+const sg=(x,f)=>(x>0?"+":x<0?"−":"")+f(Math.abs(x));
+const num=v=>{if(v===""||v==null)return null;const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:null};
+const EX=()=>[{n:"Example: arable land restored to salt marsh",a:"50",hb:1,qb:"",ha:5,qa:"0.6"},{n:"Example: extensive management of pasture",a:"200",hb:2,qb:"",ha:"",qa:"0.5"},{n:"Example: nature-inclusive farming on arable land",a:"100",hb:1,qb:"",ha:"",qa:"0.35"}];
+let U=null;
+const unitStart=u=>({ha:H.map((h,i)=>{const c=u&&u.s[i+1];return String(c?c.ha:(u?0:h[4]))}),q:H.map((h,i)=>{const c=u&&u.s[i+1];return String(c?+(c.qs/c.ha).toFixed(7):h[3])})});
+const REX=()=>Object.assign({unit:"wsr",dha:H.map((_,i)=>i===1?"-50":i===5?"50":""),nq:H.map(()=>"")},unitStart(null));
+const EXB=()=>[{n:"Example: larger salt-marsh restoration",a:"150",hb:1,qb:"",ha:5,qa:"0.6"}];
+const SC=["A","B","C"];
+const PSX=()=>({A:{name:"Mixed measures (example)",p:EX()},B:{name:"Salt marsh only (example)",p:EXB()},C:{name:"",p:[]}});
+const RSX=()=>{const r=REX();return{A:{name:"50 ha arable to salt marsh (example)",dha:r.dha,nq:r.nq},B:{name:"",dha:H.map(()=>""),nq:H.map(()=>"")},C:{name:"",dha:H.map(()=>""),nq:H.map(()=>"")}}};
+let S={tab:"project",ps:PSX(),pc:"A",r:REX(),rs:RSX(),rc:"A",ou:"wsr",ot:0.8};
+try{const s=JSON.parse(localStorage.getItem("np-calc-v2")||"null");if(s&&s.ps&&s.rs&&s.r)S=Object.assign(S,s)}catch(e){}
+S.p=S.ps[S.pc].p;S.r.dha=S.rs[S.rc].dha;S.r.nq=S.rs[S.rc].nq;
+const setP=a=>{S.ps[S.pc].p=a;S.p=a};
+const twOf=(v,i)=>v==="A+B+EU"?H[i][2]:TWV[v][i];
+const save=()=>{try{localStorage.setItem("np-calc-v2",JSON.stringify(S))}catch(e){}};
+const opts=(sel,blank)=>(blank?`<option value="">${blank}</option>`:"")+DOM.map(d=>`<optgroup label="${d}">`+H.map((h,i)=>h[1]===d?`<option value="${i}"${String(sel)===String(i)?" selected":""}>${esc(h[0])}</option>`:"").join("")+"</optgroup>").join("");
+
+function calcP(p){
+  const a=num(p.a)||0,hb=p.hb===""?null:+p.hb;if(hb==null)return null;
+  const ha=p.ha===""?hb:+p.ha,qb=num(p.qb)??H[hb][3];
+  const qa=num(p.qa)??(p.ha===""?qb:H[ha][3]);
+  return{a,hb,ha,qb,qa,tb:H[hb][2],ta:H[ha][2],nb:a*qb*H[hb][2],na:a*qa*H[ha][2]};
+}
+function projTot(list,v){let B=0,A=0,n=0;list.forEach(p=>{const c=calcP(p);if(!c||[c.qb,c.qa].some(q=>q<0||q>1))return;n++;B+=c.a*c.qb*twOf(v,c.hb);A+=c.a*c.qa*twOf(v,c.ha)});return{B,A,n}}
+function projRange(list){let lo=0,hi=0,used=false;list.forEach(p=>{const c=calcP(p);if(!c||[c.qb,c.qa].some(q=>q<0||q>1))return;
+  const qbs=num(p.qb)!=null?[c.qb]:(used=true,QR[c.hb]);const tied=num(p.qa)==null&&p.ha==="";
+  const qas=num(p.qa)!=null?[c.qa]:(tied?null:(used=true,QR[c.ha]));const ch=[];
+  qbs.forEach(qb=>(tied?[qb]:qas).forEach(qa=>ch.push(c.a*(qa*c.ta-qb*c.tb))));lo+=Math.min(...ch);hi+=Math.max(...ch)});return{lo,hi,used}}
+const pct=(d,b)=>{if(!(b>0))return "–";const v=d/b*100;return Math.abs(v)<0.0005?"0%":sg(v,x=>x.toFixed(x<1?3:0))+"%"};
+function cmpBlock(items,cur,unit){const mx=Math.max(1e-9,...items.map(x=>Math.abs(x.d)));return `<h3>Compare scenarios</h3><div class="cmp">`+items.map(x=>`<div class="bar${x.k===cur?" cur":""}"><div class="lbl"><span>${x.k}${x.name?" · "+esc(x.name):""}</span><span>${x.n?sg(x.d,unit)+" · "+pct(x.d,x.b):"empty"}</span></div><div class="track"><i class="a${x.d>0?" up":""}" style="top:0;bottom:0;width:${Math.abs(x.d)/mx*100}%;${x.d<0?"background:var(--loss)":""}"></i></div></div>`).join("")+`</div>`}
+function twBlock(fn,unit){return `<h3>Sensitivity to the threat-weight version</h3><table class="mini"><thead><tr><th>TW version</th><th>Change</th><th>%</th></tr></thead><tbody>`+["A+B+EU","A+B","A+EU","A","A+C"].map(v=>{const t=fn(v);return `<tr><td>${VN[v]}</td><td>${sg(t.A-t.B,unit)}</td><td>${pct(t.A-t.B,t.B)}</td></tr>`}).join("")+`</tbody></table><p class="range" style="margin-top:6px">Each version is rescaled to 0.1–2.4, so compare the % change and the sign, not the NPha between versions. Sum versions give salt marsh and the sea a very low TW.</p>`}
+function scenBar(id,store,cur,lab){$(id).innerHTML=SC.map(k=>`<button class="chip" data-s="${k}" aria-pressed="${k===cur}" title="${esc(store[k].name||"")}">${k}${store[k].name?" · "+esc(store[k].name):""}</button>`).join("")+
+  `<label>${lab}<input data-name="1" id="${id}-n" value="${esc(store[cur].name)}" placeholder="Name of scenario ${cur}"></label><button class="btn" data-copy="1">Copy ${cur} to next empty</button>`}
+function renderParcels(){
+  scenBar("pscen",S.ps,S.pc,"Scenario name");
+  $("parcels").innerHTML=S.p.map((p,i)=>`<div class="parcel" data-i="${i}">
+    <label class="name">Parcel or measure<input id="pn${i}" data-k="n" value="${esc(p.n)}" placeholder="Name of parcel ${i+1}"></label>
+    <button class="x del" data-del="${i}" aria-label="Remove parcel">Remove</button>
+    <label class="num">Area (ha)<input id="pa${i}" data-k="a" inputmode="decimal" value="${esc(p.a)}"></label>
+    <label class="hab">Habitat before<select id="phb${i}" data-k="hb">${opts(p.hb,"Choose habitat")}</select></label>
+    <label class="q">Q before<input id="pqb${i}" data-k="qb" inputmode="decimal" value="${esc(p.qb)}"></label>
+    <label class="hab after">Habitat after<select id="pha${i}" data-k="ha">${opts(p.ha,"Same as before")}</select></label>
+    <label class="q">Q after<input id="pqa${i}" data-k="qa" inputmode="decimal" value="${esc(p.qa)}"></label>
+    <div class="out" id="po${i}"></div></div>`).join("")||`<p class="hint">No parcels yet. Add one to start.</p>`;
+  updateP();
+}
+function updateP(){
+  let B=0,A=0,ar=0;const rows=[];
+  S.p.forEach((p,i)=>{
+    const c=calcP(p),o=$("po"+i),qbI=$("pqb"+i),qaI=$("pqa"+i);
+    if(!c){o.textContent="Choose a habitat to calculate.";return}
+    qbI.placeholder=H[c.hb][3].toFixed(2)+" (WSR mean)";qaI.placeholder=c.qa.toFixed(2)+(p.ha===""?" (= before)":" (WSR mean)");
+    const bad=[c.qb,c.qa].some(q=>q<0||q>1);
+    o.innerHTML=bad?`<span class="bad">Q must be between 0 and 1.</span>`:`${f1(c.a)} ha × Q ${c.qb.toFixed(2)} × TW ${c.tb.toFixed(2)} = <b>${f1(c.nb)}</b> → ${f1(c.a)} ha × Q ${c.qa.toFixed(2)} × TW ${c.ta.toFixed(2)} = <b>${f1(c.na)}</b> NPha · change <b>${sg(c.na-c.nb,f1)}</b>`;
+    if(!bad){B+=c.nb;A+=c.na;ar+=c.a;rows.push({n:p.n||"Parcel "+(i+1),b:c.nb,a:c.na})}
+  });
+  const d=A-B,mx=Math.max(1e-9,...rows.map(r=>Math.max(r.a,r.b)));
+  $("pres").innerHTML=`<div class="hint" style="margin:0 0 6px">Change in Nature Points</div>
+    <div class="big ${d>0?"pos":d<0?"neg":""}">${sg(d,f1)} <span style="font-size:.4em">NPha</span></div>
+    <div class="sub">from <b>${f1(B)}</b> to <b>${f1(A)}</b> NPha on <b>${f1(ar)} ha</b>${B>0?` · <b>${sg(d/B*100,x=>x.toFixed(0))}%</b>`:""}</div>
+    <button class="more" id="pm">Show per parcel and scenarios</button>
+    <div class="bars">${rows.map(r=>`<div class="bar"><div class="lbl"><span>${esc(r.n)}</span><span>${f1(r.b)} → ${f1(r.a)}</span></div><div class="track"><i class="b" style="width:${r.b/mx*100}%"></i><i class="a${r.a>r.b?" up":""}" style="width:${r.a/mx*100}%"></i></div></div>`).join("")}</div>
+    <div class="key"><span><i style="background:color-mix(in srgb,var(--soft) 55%,transparent)"></i>before</span><span><i style="background:var(--gain)"></i>after, gain</span><span><i style="background:var(--sea)"></i>after, no gain</span></div>
+    <div class="sum">Per hectare: before ${ar?(B/ar).toFixed(3):"–"}, after ${ar?(A/ar).toFixed(3):"–"} NPha/ha. Maximum possible is 2.4 NPha/ha.</div>`;
+  const rg=projRange(S.p);
+  $("pres").insertAdjacentHTML("beforeend",`<div class="extra">${rg.used?`<p class="range" style="margin-top:12px">With default Q between the 25th and 75th percentile of the WSR, the change lies between <b>${sg(rg.lo,f1)}</b> and <b>${sg(rg.hi,f1)}</b> NPha.</p>`:`<p class="range" style="margin-top:12px">All Q values are entered, so there is no default-Q range.</p>`}
+    ${cmpBlock(SC.map(k=>{const t=projTot(S.ps[k].p,"A+B+EU");return{k,name:S.ps[k].name,d:t.A-t.B,b:t.B,n:t.n}}),S.pc,f1)}${twBlock(v=>projTot(S.p,v),f1)}</div>`);
+  const pm=$("pm");pm.onclick=()=>{$("pres").classList.toggle("open");pm.textContent=$("pres").classList.contains("open")?"Hide details":"Show per parcel and scenarios"};
+  save();
+}
+$("pscen").addEventListener("click",e=>{const k=e.target.dataset.s;if(k){S.pc=k;S.p=S.ps[k].p;renderParcels()}else if(e.target.dataset.copy){const t=SC.find(x=>x!==S.pc&&!S.ps[x].p.some(p=>p.hb!==""));if(!t){$("pscen").insertAdjacentHTML("beforeend",`<span class="bad" style="font-size:14px">No empty scenario left; clear one first.</span>`);return}
+  S.ps[t]={name:(S.ps[S.pc].name||"Scenario "+S.pc)+" (copy)",p:JSON.parse(JSON.stringify(S.p))};S.pc=t;S.p=S.ps[t].p;renderParcels()}});
+$("pscen").addEventListener("input",e=>{if(e.target.dataset.name){S.ps[S.pc].name=e.target.value;const b=$("pscen").querySelector(`[data-s="${S.pc}"]`);b.textContent=S.pc+(e.target.value?" · "+e.target.value:"");updateP()}});
+$("parcels").addEventListener("input",e=>{const k=e.target.dataset.k,i=e.target.closest(".parcel")?.dataset.i;if(k&&i!=null){S.p[i][k]=e.target.value;updateP()}});
+$("parcels").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!=null){S.p.splice(+i,1);renderParcels()}});
+$("add").onclick=()=>{S.p.push({n:"",a:"",hb:"",qb:"",ha:"",qa:""});renderParcels();$("pn"+(S.p.length-1)).focus()};
+$("ex").onclick=()=>{setP(S.pc==="B"?EXB():EX());renderParcels()};
+$("clr").onclick=()=>{setP([{n:"",a:"",hb:"",qb:"",ha:"",qa:""}]);renderParcels()};
+
+function regTot(sc,v){let N=0,SN=0,n=0;H.forEach((x,i)=>{const a=num(S.r.ha[i])||0,q=num(S.r.q[i])??0,dh=num(sc.dha[i])||0,nq=num(sc.nq[i])??q;if(dh||num(sc.nq[i])!=null)n++;const t=twOf(v,i);N+=a*q*t;SN+=(a+dh)*nq*t});return{B:N,A:SN,n}}
+function renderRegion(){
+  scenBar("rscen",S.rs,S.rc,"Scenario name");
+  let h=`<thead><tr><th>Habitat</th><th>TW</th><th>Area now (ha)</th><th>Q now</th><th>NPha now</th><th>Area change (ha)</th><th>New Q</th><th>NPha scenario</th><th>Change</th></tr></thead><tbody>`;
+  DOM.forEach(d=>{h+=`<tr class="dom"><td colspan="9">${d}</td></tr>`;H.forEach((x,i)=>{if(x[1]!==d)return;
+    h+=`<tr><td>${esc(x[0])}</td><td>${x[2].toFixed(2)}</td><td><input id="rha${i}" data-k="ha" data-i="${i}" inputmode="decimal" value="${esc(S.r.ha[i])}"></td><td><input id="rq${i}" data-k="q" data-i="${i}" inputmode="decimal" value="${esc(S.r.q[i])}" style="width:86px"></td><td id="rn${i}"></td><td><input id="rd${i}" data-k="dha" data-i="${i}" inputmode="decimal" value="${esc(S.r.dha[i])}" placeholder="0"></td><td><input id="rnq${i}" data-k="nq" data-i="${i}" inputmode="decimal" value="${esc(S.r.nq[i])}" placeholder="–" style="width:72px"></td><td id="rs${i}"></td><td id="rc${i}"></td></tr>`})});
+  $("rtab").innerHTML=h+`</tbody><tfoot><tr><th>Total</th><th></th><th id="rtA"></th><th></th><th id="rtN"></th><th id="rtD"></th><th></th><th id="rtS"></th><th id="rtC"></th></tr></tfoot>`;
+  updateR();
+}
+function updateR(){
+  let A=0,N=0,D=0,SN=0,neg=false,badq=false;const dn={},ds={};DOM.forEach(d=>{dn[d]=0;ds[d]=0});
+  H.forEach((x,i)=>{const a=num(S.r.ha[i])||0,q=num(S.r.q[i])??0,dh=num(S.r.dha[i])||0,nq=num(S.r.nq[i])??q;
+    if(q<0||q>1||nq<0||nq>1)badq=true;if(a+dh<0)neg=true;
+    const n=a*q*x[2],s=(a+dh)*nq*x[2];A+=a;N+=n;D+=dh;SN+=s;dn[x[1]]+=n;ds[x[1]]+=s;
+    $("rn"+i).textContent=f0(n);$("rs"+i).textContent=f0(s);$("rc"+i).textContent=Math.abs(s-n)<.5?"0":sg(s-n,f0)});
+  $("rtA").textContent=f0(A);$("rtN").textContent=f0(N);$("rtD").textContent=sg(D,f0)||"0";$("rtS").textContent=f0(SN);$("rtC").textContent=sg(SN-N,f0)||"0";
+  const d=SN-N,mx=Math.max(...DOM.map(k=>Math.max(dn[k],ds[k])),1);
+  const chk=[[Math.abs(D)<.001,"Area changes add up to 0",`Area changes add up to ${sg(D,f0)} ha, not 0`],[!neg,"No habitat below 0 ha","A habitat has a negative area"],[!badq,"All Q between 0 and 1","A Q value is outside 0–1"]];
+  $("rres").innerHTML=`<div class="hint" style="margin:0 0 6px">Change in Nature Points, chosen area</div>
+    <div class="big ${d>.05?"pos":d<-.05?"neg":""}">${Math.abs(d)<.05?"0":sg(d,f1)} <span style="font-size:.4em">NPha</span></div>
+    <div class="sub">from <b>${f0(N)}</b> to <b>${f0(SN)}</b> NPha on <b>${f0(A)} ha</b></div>
+    <button class="more" id="rm">Show by domain and scenarios</button>
+    <div class="bars">${DOM.map(k=>`<div class="bar"><div class="lbl"><span>${k} · ${N?(dn[k]/N*100).toFixed(1):0}%</span><span>${f0(dn[k])} → ${f0(ds[k])}</span></div><div class="track"><i class="b" style="width:${dn[k]/mx*100}%"></i><i class="a" style="width:${ds[k]/mx*100}%;background:${DC[k]}"></i></div></div>`).join("")}</div>
+    <div class="key"><span><i style="background:color-mix(in srgb,var(--soft) 55%,transparent)"></i>now</span><span><i style="background:var(--land)"></i><i style="background:var(--water)"></i><i style="background:var(--seaD)"></i>scenario</span></div>
+    <div class="sum">${chk.map(c=>`<div class="${c[0]?"ok":"bad"}">${c[0]?"✓ "+c[1]:"✗ "+c[2]}</div>`).join("")}${S.r.unit==="wsr"?`<div style="margin-top:6px">With the WSR start values the total is 2,442,958 NPha, as on the Nature Points map.</div>`:""}</div>`;
+  $("rres").insertAdjacentHTML("beforeend",`<div class="extra">${cmpBlock(SC.map(k=>{const t=regTot(S.rs[k],"A+B+EU");return{k,name:S.rs[k].name,d:t.A-t.B,b:t.B,n:t.n}}),S.rc,f1)}${twBlock(v=>regTot(S.rs[S.rc],v),f1)}<p class="range">Region values are means per habitat, so no Q range is given here.</p></div>`);
+  const rm=$("rm");rm.onclick=()=>{$("rres").classList.toggle("open");rm.textContent=$("rres").classList.contains("open")?"Hide details":"Show by domain and scenarios"};
+  save();
+}
+$("rscen").addEventListener("click",e=>{const k=e.target.dataset.s;if(k){S.rc=k;S.r.dha=S.rs[k].dha;S.r.nq=S.rs[k].nq;renderRegion()}else if(e.target.dataset.copy){const t=SC.find(x=>x!==S.rc&&regTot(S.rs[x],"A+B+EU").n===0);if(!t){$("rscen").insertAdjacentHTML("beforeend",`<span class="bad" style="font-size:14px">No empty scenario left; remove the changes of one first.</span>`);return}
+  S.rs[t]={name:(S.rs[S.rc].name||"Scenario "+S.rc)+" (copy)",dha:[...S.r.dha],nq:[...S.r.nq]};S.rc=t;S.r.dha=S.rs[t].dha;S.r.nq=S.rs[t].nq;renderRegion()}});
+$("rscen").addEventListener("input",e=>{if(e.target.dataset.name){S.rs[S.rc].name=e.target.value;const b=$("rscen").querySelector(`[data-s="${S.rc}"]`);b.textContent=S.rc+(e.target.value?" · "+e.target.value:"");updateR()}});
+$("rtab").addEventListener("input",e=>{const k=e.target.dataset.k,i=e.target.dataset.i;if(k){S.r[k][i]=e.target.value;updateR()}});
+$("rex").onclick=()=>{S.r=REX();S.rs=RSX();S.rc="A";S.r.dha=S.rs.A.dha;S.r.nq=S.rs.A.nq;if(U)$("rsel").value="wsr";renderRegion();rnote()};
+$("rzero").onclick=()=>{S.rs[S.rc].dha=H.map(()=>"");S.rs[S.rc].nq=H.map(()=>"");S.r.dha=S.rs[S.rc].dha;S.r.nq=S.rs[S.rc].nq;renderRegion()};
+
+function tab(t){S.tab=t;["project","region","opp"].forEach(x=>{$("t-"+x).setAttribute("aria-selected",x===t);$("v-"+x).hidden=x!==t});save()}
+$("t-project").onclick=()=>tab("project");$("t-region").onclick=()=>tab("region");$("t-opp").onclick=()=>tab("opp");
+const unitOpts=sel=>{const g=[...new Set(U.map(u=>u.group))];return g.map(k=>`<optgroup label="${esc(k)}">`+U.filter(u=>u.group===k).map(u=>`<option value="${esc(u.id)}"${u.id===sel?" selected":""}>${esc(u.name)}</option>`).join("")+"</optgroup>").join("")};
+const uget=id=>U&&(U.find(u=>u.id===id)||U[0]);
+const covtxt=u=>u.id==="wsr"?"Whole Wadden Sea Region, 3,675,690 ha.":`${f0(u.haT)} ha inside the WSR`+(u.cov<0.995?`; that is ${(u.cov*100).toFixed(0)}% of this area, the rest lies outside the WSR and is not counted.`:".");
+function rnote(){const u=uget(S.r.unit);$("rnote").textContent=u?covtxt(u):""}
+$("rsel").onchange=e=>{const u=uget(e.target.value);SC.forEach(k=>{S.rs[k].dha=H.map(()=>"");S.rs[k].nq=H.map(()=>"")});S.r=Object.assign({unit:u.id,dha:S.rs[S.rc].dha,nq:S.rs[S.rc].nq},unitStart(u.id==="wsr"?null:u));renderRegion();rnote()};
+function opp(){
+  const u=uget(S.ou),T=+S.ot;$("otv").textContent=T.toFixed(2);if(!u)return;$("onote").textContent=covtxt(u);
+  let G=0,N=0,BH=0;const dg={Land:0,Water:0,Sea:0},rows=[];
+  H.forEach((h,i)=>{const c=u.s[i+1];if(!c)return;let g=0,bh=0;c.b.forEach(([k,n,sm])=>{if(k/100<T-1e-9&&n*T-sm>0){g+=n*T-sm;bh+=n}});g*=h[2];
+    const now=c.qs*h[2];G+=g;N+=now;BH+=bh;dg[h[1]]+=g;rows.push({i,h,ha:c.ha,q:c.qs/c.ha,bh,g,now})});
+  rows.sort((a,b)=>b.g-a.g);const mx=Math.max(1e-9,...rows.map(r=>r.g));
+  $("otab").innerHTML=`<thead><tr><th>Habitat</th><th>Domain</th><th>TW</th><th>Mean Q</th><th>Ha below target</th><th>Gain NPha</th><th>Gain per ha</th><th>Share</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${esc(r.h[0])}</td><td>${r.h[1]}</td><td>${r.h[2].toFixed(2)}</td><td>${r.q.toFixed(2)}</td><td>${f0(r.bh)}</td><td>${f0(r.g)}</td><td>${r.bh?(r.g/r.bh).toFixed(2):"–"}</td><td style="min-width:90px"><div class="track" style="margin:0"><i class="a up" style="top:0;bottom:0;width:${r.g/mx*100}%"></i></div></td></tr>`).join("")+
+    `</tbody><tfoot><tr><th>Total</th><th></th><th></th><th></th><th>${f0(BH)}</th><th>${f0(G)}</th><th>${BH?(G/BH).toFixed(2):"–"}</th><th></th></tr></tfoot>`;
+  const dm=Math.max(1e-9,...Object.values(dg));
+  $("ores").innerHTML=`<div class="hint" style="margin:0 0 6px">Potential gain at Q ${T.toFixed(2)}</div>
+    <div class="big pos">+${f0(G)} <span style="font-size:.4em">NPha</span></div>
+    <div class="sub">on <b>${f0(BH)} ha</b> below the target · <b>+${N?(G/N*100).toFixed(0):0}%</b> on ${f0(N)} NPha now</div>
+    <button class="more" id="om">Show by domain</button>
+    <div class="bars">${["Land","Water","Sea"].map(k=>`<div class="bar"><div class="lbl"><span>${k}</span><span>+${f0(dg[k])} · ${G?(dg[k]/G*100).toFixed(0):0}%</span></div><div class="track"><i class="a" style="top:0;bottom:0;width:${dg[k]/dm*100}%;background:${DC[k]}"></i></div></div>`).join("")}</div>
+    <div class="sum">The target is an illustration, not a policy goal. Sea quality comes from OSPAR assessment areas, so gains at sea are spread evenly over large areas; on land, low TW keeps the gain per hectare small even where quality is low.</div>`;
+  const om=$("om");om.onclick=()=>{$("ores").classList.toggle("open");om.textContent=$("ores").classList.contains("open")?"Hide by domain":"Show by domain"};
+  save();
+}
+$("osel").onchange=e=>{S.ou=e.target.value;opp()};
+$("ot").oninput=e=>{S.ot=e.target.value;opp()};
+$("ot").value=S.ot;
+renderParcels();renderRegion();tab(S.tab);
+$("ores").innerHTML=`<p class="hint">Loading area data…</p>`;
+fetch("units.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{U=d;if(!uget(S.r.unit)||!U.some(u=>u.id===S.r.unit))S.r.unit="wsr";if(!U.some(u=>u.id===S.ou))S.ou="wsr";
+  $("rsel").innerHTML=unitOpts(S.r.unit);$("osel").innerHTML=unitOpts(S.ou);rnote();opp()})
+ .catch(()=>{$("rsel").innerHTML=`<option>Wadden Sea Region</option>`;$("osel").innerHTML=`<option>Area data could not be loaded</option>`;$("ores").innerHTML=`<p class="bad">Area data could not be loaded. Reload the page to try again.</p>`});
+}
+</script>
+
+</body>
+</html>
